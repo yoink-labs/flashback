@@ -41,6 +41,7 @@ Every authenticated call (WebSocket, upload, media, leave) accepts **either** a 
 - **Web:** photos are decoded, resized, and re-encoded as JPEG (dropping EXIF/GPS). Videos are trimmed and re-encoded in the browser with WebCodecs and [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) to the same clip format. If a browser cannot do that, it skips that file and tries another.
 - **Server:** accepts only JPEG (≤3 MB, EXIF/XMP/comments stripped again) and H.264 MP4 (≤8 MB, 1–8 s, checked by reading the MP4 boxes), and only for a turn it asked that player for.
 - **No storage at all.** The room's Durable Object keeps the round's item in memory only and pushes it to the other players as one binary WebSocket frame; the owner shows its own copy. It is dropped when the round ends, the game ends, or the room closes. Nothing goes to R2, D1, KV, or Durable Object storage, and logs never contain media. There is nothing to clean up.
+- **Crash reports (iOS):** Sentry (`yoink-labs/flashback`) gets errors and crashes only. It never gets tracing, sessions, app hangs, replay, screenshots, view hierarchy, network breadcrumbs or PII. It starts only in Release builds on a device (TestFlight) that have a DSN, and only while "Send crash reports" in About is on (the default; a change applies at the next launch). See `Flashback/Core/CrashReporting.swift`.
 - Rooms close 2 minutes after everyone disconnects, 15 minutes after a finished game, or after an hour idle in the lobby. Dropped players keep their seat for 90 seconds. If the host leaves or drops, the longest-present player becomes host.
 
 ## Tip the devs
@@ -90,6 +91,8 @@ DEVELOPER_DIR=/Applications/Xcode-27.2.0.app/Contents/Developer xcodebuild test 
 Debug iOS builds can target a local Worker with the launch argument `-flashbackAPI http://127.0.0.1:8799`. Production Clerk only works on its allowed origins, so on `localhost` the web app hides sign-in and guest play carries on.
 
 Never put secrets in source, logs, `.env`, or `.dev.vars`. See `worker/.env.example`.
+
+`SENTRY_DSN` is empty in `Config/Base.xcconfig` on purpose. The TestFlight workflow adds it when it archives, reading it from a file on the runner. To try it locally, put it in the gitignored `Config/Local.local.xcconfig` as `SENTRY_DSN = https:/$()/<key>@<host>/<project>`. Even then the SDK stays off in Debug builds and the Simulator.
 
 ## Deployment
 
