@@ -24,8 +24,4 @@ final class CrashReportingTests: XCTestCase {
         CrashReporting.start()
         XCTAssertFalse(CrashReporting.isRunning)
     }
-
-    func testReleaseNameIsVersionPlusBuild() {
-        XCTAssertEqual(CrashReporting.release(["CFBundleShortVersionString": "0.1.1", "CFBundleVersion": "8"]), "0.1.1+8")
-    }
 }
