@@ -13,7 +13,7 @@ final class CrashReportingTests: XCTestCase {
         XCTAssertNil(CrashReporting.startDSN(rawDSN: dsn, userEnabled: true, isDebug: true, isSimulator: false))
         XCTAssertNil(CrashReporting.startDSN(rawDSN: dsn, userEnabled: true, isDebug: false, isSimulator: true))
         XCTAssertNil(CrashReporting.startDSN(rawDSN: dsn, userEnabled: false, isDebug: false, isSimulator: false))
-        for raw: Any? in [nil, "", "$(SENTRY_DSN)", "http://key@host/0", 42] {
+        for raw: String? in [nil, "", "  ", "$(SENTRY_DSN)", "http://key@host/0"] {
             XCTAssertNil(CrashReporting.startDSN(rawDSN: raw, userEnabled: true, isDebug: false, isSimulator: false))
         }
     }

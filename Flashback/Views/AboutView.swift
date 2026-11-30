@@ -5,7 +5,7 @@ import SwiftUI
 struct AboutView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var tipping = false
-    @AppStorage(CrashReporting.enabledKey) private var sendCrashReports = true
+    @AppStorage(CrashReporting.enabledDefaultsKey) private var sendCrashReports = true
     var openTipJarOnAppear = false
 
     private var version: String {
@@ -27,7 +27,7 @@ struct AboutView: View {
                     Button("Done") { dismiss() }
                         .buttonStyle(.text)
                 }
-                Text("Flashback is a party game: whose camera roll is it? It's free with nothing locked, needs no account, and keeps nothing.")
+                Text("Flashback is a party game: whose camera roll is it? It's free with nothing locked, needs no account, and keeps none of your photos.")
                     .font(.flBody)
                     .foregroundStyle(Palette.text2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -60,13 +60,13 @@ struct AboutView: View {
     private var privacySection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Privacy")
-                .font(.flCaption)
-                .foregroundStyle(Palette.text3)
+                .font(.fl(13, .bold))
+                .foregroundStyle(Palette.text2)
                 .accessibilityAddTraits(.isHeader)
             SettingsToggleRow(
                 title: "Send crash reports",
                 isOn: $sendCrashReports,
-                caption: "If this is on, Flashback sends crash and error reports to Sentry so we can fix problems. They contain technical details only (device model, iOS version, what the app was doing): no photos, names or personal information. Changes take effect the next time you open Flashback.",
+                caption: "Sends crash reports to Sentry so we can fix bugs. Technical details only: no photos, names or personal information. Takes effect the next time you open Flashback.",
                 identifier: "send-crash-reports"
             ) { EmptyView() }
             .padding(.horizontal, 16)

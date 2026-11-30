@@ -15,7 +15,7 @@ import Sentry
 /// - the user left "Send crash reports" on (About → Privacy). Changes apply
 ///   on the next launch.
 enum CrashReporting {
-    static let enabledKey = "flashback.crashReportsEnabled"
+    static let enabledDefaultsKey = "flashback.crashReportsEnabled"
 
     #if DEBUG
     static let isDebugBuild = true
@@ -30,19 +30,20 @@ enum CrashReporting {
     #endif
 
     /// The DSN from Info.plist, or nil when it is empty or not `https://`.
-    static func dsn(from raw: Any?) -> String? {
-        guard let value = (raw as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
+    static func dsn(from raw: String?) -> String? {
+        guard let value = raw?.trimmingCharacters(in: .whitespacesAndNewlines),
               value.hasPrefix("https://") else { return nil }
         return value
     }
 
-    static func userEnabled(_ defaults: UserDefaults = .standard) -> Bool {
-        defaults.object(forKey: enabledKey) as? Bool ?? true
+    /// "Send crash reports" in About; on unless the user turned it off.
+    static var userEnabled: Bool {
+        UserDefaults.standard.object(forKey: enabledDefaultsKey) as? Bool ?? true
     }
 
     /// The DSN to start with, or nil when the SDK must stay off.
     static func startDSN(
-        rawDSN: Any?,
+        rawDSN: String?,
         userEnabled: Bool,
         isDebug: Bool = isDebugBuild,
         isSimulator: Bool = isSimulator
@@ -62,15 +63,15 @@ enum CrashReporting {
 
     static func start() {
         guard let dsn = startDSN(
-            rawDSN: Bundle.main.object(forInfoDictionaryKey: "SentryDSN"),
-            userEnabled: userEnabled()
+            rawDSN: Bundle.main.object(forInfoDictionaryKey: "SentryDSN") as? String,
+            userEnabled: userEnabled
         ) else { return }
-        let release = release(Bundle.main.infoDictionary)
+        let releaseName = release(Bundle.main.infoDictionary)
 
         SentrySDK.start { options in
             options.dsn = dsn
             options.environment = "testflight" // not on the App Store yet
-            options.releaseName = release
+            options.releaseName = releaseName
             options.sendDefaultPii = false
             options.maxBreadcrumbs = 20
             // Errors and crashes only.
@@ -84,6 +85,13 @@ enum CrashReporting {
             // HTTP 5xx responses from our own Worker are not app crashes; they
             // would eat the error quota and carry request URLs.
             options.enableCaptureFailedRequests = false
+            // Network breadcrumbs record full URLs and query strings, which
+            // carry room codes and Clerk session ids: keep them out.
+            options.enableNetworkBreadcrumbs = false
+            // No sentry-trace/baggage headers on requests to Clerk or the Worker.
+            options.tracePropagationTargets = []
+            // Dropped-event counts are neither errors nor crashes.
+            options.sendClientReports = false
         }
     }
 }
