@@ -29,7 +29,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.yoinklabs.flashback
-        MARKETING_VERSION: '0.1.0'
+        MARKETING_VERSION: '0.1.1'
         CURRENT_PROJECT_VERSION: '7'
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_FILE: Flashback/Resources/Info.plist
