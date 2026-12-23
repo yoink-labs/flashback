@@ -11,7 +11,7 @@ This document is the source of truth for Milestone 1: the Cloudflare Worker and 
 - Privacy first: media exists only for the active game and is deleted as soon as the round or game ends, with a short TTL as a backstop.
 - Guest-friendly: a room code and a nickname are enough to play. Clerk sign-in is optional, not required.
 - Web and iOS players must play together seamlessly, including mixed photo and video rounds.
-- Permissive-license code only, with attribution. MIT for this repo (copyright Undrift LLC, 2026), matching Split.
+- Permissive-license code only, with attribution. MIT for this repo (copyright Yoink Labs (a subsidiary of Undrift), 2026), matching Split.
 
 ## Platforms
 

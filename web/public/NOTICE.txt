@@ -1,6 +1,6 @@
 Flashback web app — third-party notices
 
-Flashback is MIT licensed. Copyright (c) 2026 Undrift LLC.
+Flashback is MIT licensed. Copyright (c) 2026 Yoink Labs (a subsidiary of Undrift).
 https://github.com/yoink-labs/flashback
 
 This app bundles the following open-source software:
