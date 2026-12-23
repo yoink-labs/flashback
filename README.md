@@ -58,7 +58,9 @@ it's hidden on every other storefront and when the storefront is unknown.
 action and tests. DEBUG screenshot flags: `-uiTipJar config|unavailable`
 (serve the .storekit file without StoreKit, or no products),
 `-uiTipOutcome thanks|pending|failed|cancel`, `-uiTipStorefront USA|GBR|none`,
-`-uiRoute tipJar|about`. `scripts/submit-appstore-tips.sh` plans the App Store
+`-uiRoute tipJar|about`. App Store shots: `-uiRoute
+storeLobby|storeReveal|storeZoom|storeResults|storePodium`, with `-uiPhotos
+<folder>` for real photos (`0.jpg` to `11.jpg`). `scripts/submit-appstore-tips.sh` plans the App Store
 submission with the tips (dry run by default; `--submit` to send).
 The web header links to https://yoinklabs.dev/tip, which explains where tipping
 happens; nothing is paid on the web.
