@@ -1,6 +1,6 @@
 # Third-party notices
 
-Flashback is MIT licensed (Copyright (c) 2026 Undrift LLC). It uses these permissively licensed components:
+Flashback is MIT licensed (Copyright (c) 2026 Yoink Labs (a subsidiary of Undrift)). It uses these permissively licensed components:
 
 | Component | Used in | License | Copyright |
 | --- | --- | --- | --- |
