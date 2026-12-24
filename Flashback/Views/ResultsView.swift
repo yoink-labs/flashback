@@ -340,7 +340,7 @@ struct ResultsView: View {
                     .font(.fl(15, .bold))
                     .monospacedDigit()
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.6)
                     .foregroundStyle(points >= 0 ? Palette.good : Palette.bad)
                     .frame(width: 44, alignment: .trailing)
             }

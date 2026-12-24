@@ -12,6 +12,10 @@ import UIKit
 /// revealFocus, revealZoom, revealPanorama, revealTall, revealFiftyFifty,
 /// revealVideoBlur, results, resultsOwner, resultsSaveDenied, resultsShop,
 /// podium.
+///
+/// App Store shots: storeLobby, storeReveal, storeZoom, storeResults,
+/// storePodium show a full six-player room. `-uiPhotos <folder>` swaps the drawn
+/// photos for `0.jpg`, `1.jpg`, … from a folder on the Mac (Simulator only).
 @MainActor enum DebugFixtures {
     static func apply(to room: RoomStore) {
         guard let route = TipDebugLaunch.value("uiRoute") else { return }
@@ -149,9 +153,80 @@ import UIKit
                 PodiumEntry(playerID: "p4", rank: 4, score: 640, bestStreak: 1, correctCount: 2),
             ]
             room.debugLoad(view)
+        case "storeLobby":
+            var view = storeBase(now: now, phase: .lobby)
+            view.settings.mediaMode = .photos
+            view.players = view.players.map { var p = $0; p.score = 0; return p }
+            room.debugLoad(view)
+            fill(room.deck, photos: 12, videos: 0)
+        case "storeReveal", "storeZoom":
+            // A long timer keeps the bar and the zoom still while the shot is taken.
+            var view = storeBase(now: now, phase: .reveal)
+            let zoom = route == "storeZoom"
+            view.settings.timerSeconds = 60
+            view.phaseEndsAt = now + 45_000
+            view.round = RoundView(
+                index: zoom ? 7 : 4, total: 10, kind: .photo,
+                revealAt: now - 15_000, endsAt: now + 45_000,
+                canGuess: true, guessedCount: 3, guesserCount: 6,
+                effect: zoom ? RoundEffect(kind: .zoom, spanMs: 60_000, scale: 3, originX: 0.5, originY: 0.45) : nil
+            )
+            room.debugLoad(view, media: MediaBlob(kind: .photo, bytes: photo(index: zoom ? 6 : 4, size: CGSize(width: 1080, height: 1440))))
+        case "storeResults":
+            let media = MediaBlob(kind: .photo, bytes: photo(index: 4, size: CGSize(width: 1080, height: 1440)))
+            var guessing = storeBase(now: now, phase: .reveal)
+            guessing.phaseEndsAt = now + 13_000
+            guessing.round = RoundView(index: 4, total: 10, kind: .photo, revealAt: now - 7000, endsAt: now + 13_000, canGuess: false, yourGuess: "p2", guessedCount: 6, guesserCount: 6)
+            room.debugLoad(guessing, media: media)
+            room.apply(storeResults(now: now))
+        case "storePodium":
+            var view = storeBase(now: now, phase: .podium)
+            let ranking = [("p1", 6240, 5, 8), ("p5", 5710, 4, 7), ("p2", 4980, 3, 6), ("p3", 4120, 3, 5), ("p6", 3460, 2, 5), ("p4", 2890, 2, 4)]
+            view.podium = ranking.enumerated().map { PodiumEntry(playerID: $1.0, rank: $0 + 1, score: $1.1, bestStreak: $1.2, correctCount: $1.3) }
+            for (id, score, _, _) in ranking {
+                if let index = view.players.firstIndex(where: { $0.id == id }) { view.players[index].score = score }
+            }
+            room.debugLoad(view)
         default:
             break
         }
+    }
+
+    // MARK: - App Store room
+
+    private static func storeBase(now: Double, phase: Phase) -> RoomView {
+        var view = base(now: now, phase: phase)
+        let deck = DeckCount(photos: 12, videos: 6)
+        view.players += [
+            PlayerView(id: "p5", nickname: "Mia", ready: true, score: 1380, deck: deck),
+            PlayerView(id: "p6", nickname: "Jules", ready: true, score: 960, deck: deck),
+        ]
+        return view
+    }
+
+    private static func storeResults(now: Double) -> RoomView {
+        var view = storeBase(now: now, phase: .results)
+        view.phaseEndsAt = now + 60_000
+        view.settings.breakSeconds = 60
+        view.round = RoundView(index: 4, total: 10)
+        // Robo owns the pug; points follow worker/src/scoring.ts (500 + speed + streak).
+        let rows: [(id: String, target: String, speed: Int, streak: Int)] = [
+            ("p1", "p2", 420, 2), ("p2", "p4", 0, 0), ("p3", "p2", 310, 1),
+            ("p4", "p6", 0, 0), ("p5", "p2", 260, 1), ("p6", "p1", 0, 0),
+        ]
+        view.lastResult = RoundResult(index: 4, ownerID: "p2", kind: .photo, rows: rows.map { row in
+            let correct = row.target == "p2"
+            let bonus = max(0, row.streak - 1) * 100
+            let points = correct ? 500 + row.speed + bonus : 0
+            let index = view.players.firstIndex { $0.id == row.id } ?? 0
+            view.players[index].score += points
+            return ResultRow(
+                playerID: row.id, targetID: row.target, correct: correct, points: points,
+                accuracy: correct ? 500 : 0, speed: row.speed, streakBonus: bonus, streak: row.streak,
+                elapsedMs: 20_000 - Double(row.speed) * 40, total: view.players[index].score
+            )
+        })
+        return view
     }
 
     // MARK: - Views
@@ -371,6 +446,16 @@ import UIKit
 
     /// A soft two-colour "photo" with a sun and hills, so tiles read as pictures.
     static func photo(index: Int, size: CGSize) -> Data {
+        if let folder = TipDebugLaunch.value("uiPhotos"),
+           let picture = UIImage(contentsOfFile: "\(folder)/\(index).jpg") {
+            let scale = max(size.width / picture.size.width, size.height / picture.size.height)
+            let fitted = CGSize(width: picture.size.width * scale, height: picture.size.height * scale)
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            return UIGraphicsImageRenderer(size: size, format: format).jpegData(withCompressionQuality: 0.92) { _ in
+                picture.draw(in: CGRect(x: (size.width - fitted.width) / 2, y: (size.height - fitted.height) / 2, width: fitted.width, height: fitted.height))
+            }
+        }
         let palette: [(UIColor, UIColor)] = [
             (.systemOrange, .systemPink), (.systemTeal, .systemBlue), (.systemYellow, .systemOrange),
             (.systemMint, .systemGreen), (.systemPurple, .systemIndigo), (.systemRed, .systemOrange),

@@ -447,19 +447,17 @@ struct MovementBadge: View {
     var movement: Int
 
     var body: some View {
-        Group {
-            if movement > 0 {
-                Label("\(movement)", systemImage: "arrow.up")
-                    .foregroundStyle(Palette.good)
-            } else if movement < 0 {
-                Label("\(-movement)", systemImage: "arrow.down")
-                    .foregroundStyle(Palette.bad)
-            } else {
-                Color.clear
+        // Not a Label: its icon spacing clipped the number in this width.
+        HStack(spacing: 2) {
+            if movement != 0 {
+                Image(systemName: movement > 0 ? "arrow.up" : "arrow.down")
+                Text("\(abs(movement))")
             }
         }
+        .foregroundStyle(movement > 0 ? Palette.good : Palette.bad)
         .font(.system(size: 12, weight: .bold, design: .rounded))
-        .labelStyle(.titleAndIcon)
+        .lineLimit(1)
+        .accessibilityElement(children: .ignore)
         .frame(width: 26, alignment: .trailing)
         .accessibilityLabel(movement > 0 ? "Up \(movement)" : movement < 0 ? "Down \(-movement)" : "No change")
     }
