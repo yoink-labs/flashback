@@ -1,4 +1,5 @@
 .ade/
+.daex/
 .DS_Store
 
 # Secrets and local environment
