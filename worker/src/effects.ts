@@ -210,7 +210,7 @@ export type RoundEffect =
 /**
  * Blur wins when both apply (the lobby guarantees blur starts later on the
  * same trigger, so a right-streak player crosses greyscale first and blur
- * later). The owner never asks for one; the game skips them.
+ * later).
  */
 export function streakEffectFor(effects: EffectsSettings, streak: number, missStreak: number): StreakEffect | null {
   const count = (trigger: EffectTrigger) => (trigger === 'right' ? streak : missStreak);

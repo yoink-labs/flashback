@@ -538,7 +538,7 @@ describe('reveal, guesses, and scoring', () => {
     expect(JSON.stringify(ownerView)).not.toMatch(/ownerID|isYours|mediaPath|"slot"/);
   });
 
-  it('lets the owner guess, including themselves, as a decoy that scores nothing and keeps their streak', () => {
+  it('scores the owner with equal weight when they guess themselves, rewarding speed and streaks', () => {
     const { game, ids } = core();
     game.updateSettings(ids[0], { rounds: 2, timerSeconds: 20 }, T0);
     game.start(ids[0], T0);
@@ -549,7 +549,7 @@ describe('reveal, guesses, and scoring', () => {
 
     expect(errStatus(() => game.guess(owner, 'nobody', revealAt + 1))).toBe(422);
     game.player(owner)!.streak = 2;
-    game.guess(owner, owner, revealAt); // self-guess is allowed and correct
+    game.guess(owner, owner, revealAt + 5_000); // self-guess earns accuracy + speed + streak bonus
     game.guess(g1, owner, revealAt + 5_000);
     expect(game.view(g2, revealAt).round).toMatchObject({ guessedCount: 2, guesserCount: 3 });
     game.guess(g2, g1, revealAt + 6_000); // the last guess ends the round
@@ -557,11 +557,36 @@ describe('reveal, guesses, and scoring', () => {
     expect(game.state.phase).toBe('results');
     expect(game.state.lastResult!.ownerID).toBe(owner);
     const rows = Object.fromEntries(game.state.lastResult!.rows.map((row) => [row.playerID, row]));
-    expect(rows[owner]).toMatchObject({ correct: true, points: 0, targetID: owner, streak: 2 });
-    expect(rows[g1]).toMatchObject({ correct: true, points: 875 });
+    // 500 accuracy + 375 speed + 200 streak bonus (previousStreak = 2).
+    expect(rows[owner]).toMatchObject({ correct: true, points: 1075, accuracy: 500, speed: 375, streakBonus: 200, targetID: owner, streak: 3 });
+    // Non-owner at the same speed earns identical accuracy + speed (500 + 375 = 875).
+    expect(rows[g1]).toMatchObject({ correct: true, points: 875, accuracy: 500, speed: 375, streakBonus: 0, streak: 1 });
     expect(rows[g2]).toMatchObject({ correct: false, points: 0 });
-    expect(game.player(owner)!.score).toBe(0);
-    expect(game.player(owner)!.streak).toBe(2);
+    expect(game.player(owner)!.score).toBe(1075);
+    expect(game.player(owner)!.streak).toBe(3);
+    expect(game.player(owner)!.correctCount).toBe(1);
+    expect(game.player(owner)!.correctMs).toBe(5_000);
+  });
+
+  it('gives every player equal max-point opportunity even when ownership is uneven', () => {
+    const { game, ids } = core(['Host', 'Bea', 'Cal']);
+    // 4 rounds across 3 players: one player owns 2 rounds, the other two own 1.
+    game.updateSettings(ids[0], { rounds: 4, timerSeconds: 20 }, T0);
+    game.start(ids[0], T0);
+    let now = T0;
+    for (let r = 1; r <= 4; r++) {
+      const round = revealRound(game, r, now);
+      const revealAt = round.revealAt!;
+      for (const id of ids) game.guess(id, round.ownerID, revealAt + 2_000);
+      expect(game.state.phase).toBe('results');
+      now = game.state.phaseEndsAt!;
+      game.tick(now);
+    }
+    expect(game.state.phase).toBe('podium');
+    // Every player answered identically fast on all 4 rounds, so all three tie on score and correctCount.
+    const scores = new Set(game.state.players.map((p) => p.score));
+    expect(scores.size).toBe(1);
+    expect(game.state.players.every((p) => p.correctCount === 4 && p.bestStreak === 4)).toBe(true);
   });
 
   it('gives everyone connected when the reveal starts a guess, including the owner', () => {

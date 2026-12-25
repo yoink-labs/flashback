@@ -28,7 +28,7 @@ export interface Player {
   score: number;
   /** Consecutive correct guesses. */
   streak: number;
-  /** Consecutive wrong or missing guesses on someone else's rounds. */
+  /** Consecutive wrong or missing guesses. */
   missStreak: number;
   bestStreak: number;
   correctMs: number;
@@ -83,7 +83,7 @@ export interface RoundState {
   guesses: Record<string, Guess>;
   /** The round-wide focus/zoom effect, decided when the reveal began. */
   effect: RoundEffect | null;
-  /** Private streak effects, per non-owner guesser. */
+  /** Private streak effects, per guesser. */
   streakEffects: Record<string, StreakEffect>;
   /** Per player, the wrong choices their 50/50 greyed out. */
   eliminated: Record<string, string[]>;

@@ -127,8 +127,7 @@ struct ResultsView: View {
         let standings = Scoring.Standings.rows(players: view.players, result: result)
         if let mine = standings.first(where: { $0.id == view.you.id }) {
             let guess = result.rows.first { $0.playerID == view.you.id }
-            let isOwner = result.ownerID == view.you.id
-            let points = isOwner ? 0 : (guess?.points ?? 0)
+            let points = guess?.points ?? 0
             VStack(spacing: 0) {
                 HStack(alignment: .top, spacing: 0) {
                     stat(Self.ordinal(mine.rank), caption: "Rank of \(standings.count)", color: mine.rank == 1 ? Palette.gold : Palette.text)
@@ -297,13 +296,12 @@ struct ResultsView: View {
     private func list(_ result: RoundResult) -> some View {
         VStack(spacing: 6) {
             ForEach(rows(result)) { row in
-                listRow(row, owner: result.ownerID)
+                listRow(row)
             }
         }
     }
 
-    private func listRow(_ row: Row, owner: String) -> some View {
-        let isOwner = row.id == owner
+    private func listRow(_ row: Row) -> some View {
         let correct = row.guess?.correct == true
         let isYou = row.id == view.you.id
         let points = row.guess?.points ?? 0
@@ -328,22 +326,14 @@ struct ResultsView: View {
 
             Spacer(minLength: 0)
 
-            if isOwner {
-                Text("owner")
-                    .font(.flCaption)
-                    .foregroundStyle(Palette.text3)
-                    .frame(width: 40, alignment: .trailing)
-                Color.clear.frame(width: 36, height: 1)
-            } else {
-                target(row, correct: correct)
-                Text(points == 0 ? "" : points > 0 ? "+\(points)" : "−\(-points)")
-                    .font(.fl(15, .bold))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .foregroundStyle(points >= 0 ? Palette.good : Palette.bad)
-                    .frame(width: 44, alignment: .trailing)
-            }
+            target(row, correct: correct)
+            Text(points == 0 ? "" : points > 0 ? "+\(points)" : "−\(-points)")
+                .font(.fl(15, .bold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .foregroundStyle(points >= 0 ? Palette.good : Palette.bad)
+                .frame(width: 44, alignment: .trailing)
 
             Text(row.score.formatted())
                 .font(.fl(17, .bold))

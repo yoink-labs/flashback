@@ -419,7 +419,7 @@ describe('a full game over WebSockets with guests and a Clerk player', () => {
     await ownerAgain.state((s) => s.phase === 'reveal');
     expect(parseFrame(await ownerAgain.nextBinary()).header).toMatchObject({ type: 'media', game: 1, round: 1 });
 
-    // The owner guesses too (themself) so nobody can tell, but it is a 0-point decoy.
+    // Everyone guesses, including the owner, and is scored with equal weight.
     const ownerID = round1.socket.playerID;
     const [a, b] = sockets.map((socket) => socket.playerID).filter((id) => id !== ownerID);
     live.get(ownerID)!.send({ type: 'guess', targetID: ownerID });
@@ -431,7 +431,7 @@ describe('a full game over WebSockets with guests and a Clerk player', () => {
     const results = await live.get(host.playerID)!.state((s) => s.phase === 'results');
     expect(results.lastResult!.ownerID).toBe(ownerID);
     const rows = Object.fromEntries(results.lastResult!.rows.map((row) => [row.playerID, row]));
-    expect(rows[ownerID]).toMatchObject({ correct: true, points: 0, targetID: ownerID });
+    expect(rows[ownerID]).toMatchObject({ correct: true, points: 1000, targetID: ownerID });
     expect(rows[a]).toMatchObject({ correct: true, points: 875 });
     expect(rows[b]).toMatchObject({ correct: false, points: 0 });
 
@@ -439,10 +439,10 @@ describe('a full game over WebSockets with guests and a Clerk player', () => {
     const keys = await runInDurableObject(stub(code), async (_room, state) => [...(await state.storage.list()).keys()]);
     expect(keys.sort()).toEqual(['key', 'room']);
 
-    // Host ends the game; the fastest correct non-owner wins.
+    // Host ends the game; the fastest correct guesser (here the owner at 0 ms) wins.
     live.get(host.playerID)!.send({ type: 'end' });
     const podium = await live.get(host.playerID)!.state((s) => s.phase === 'podium');
-    expect(podium.podium[0]).toMatchObject({ playerID: a, rank: 1, score: 875 });
+    expect(podium.podium[0]).toMatchObject({ playerID: ownerID, rank: 1, score: 1000 });
 
     // Play again in the same room: guest and Clerk sessions still work.
     live.get(host.playerID)!.send({ type: 'playAgain' });

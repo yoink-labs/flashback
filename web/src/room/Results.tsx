@@ -60,7 +60,8 @@ export function Results({ view, room, isHost }: { view: RoomView; room: RoomCont
   return (
     <section className="screen game-screen results-screen">
       <p className="sr-only" aria-live="polite">
-        It was {ownerName}’s. {mine ? 'It was yours.' : myRow ? (myRow.correct ? `You got it, plus ${myRow.points} points.` : 'You did not get it.') : ''}{' '}
+        It was {ownerName}’s. {mine ? 'It was yours. ' : ''}
+        {myRow ? (myRow.correct ? `You got it, plus ${myRow.points} points.` : 'You did not get it.') : ''}{' '}
         {me ? `You are ${ordinal(me.rank)} of ${standings.length} with ${me.score}.` : ''}
       </p>
 
@@ -81,7 +82,7 @@ export function Results({ view, room, isHost }: { view: RoomView; room: RoomCont
         </div>
       </header>
 
-      {me && <YouCard me={me} row={myRow} mine={mine} players={standings.length} />}
+      {me && <YouCard me={me} row={myRow} players={standings.length} />}
 
       {shop?.open && <ShopStrip key={result.index} shop={shop} items={meItems(view)} score={me?.score ?? 0} paused={view.paused} send={room.send} />}
 
@@ -107,9 +108,9 @@ export function Results({ view, room, isHost }: { view: RoomView; room: RoomCont
 const meItems = (view: RoomView): PlayerItems => view.players.find((player) => player.id === view.you.id)?.items ?? { doubleDown: 0, shield: 0, fiftyFifty: 0 };
 
 /** Your rank, this round's points, movement and total, in one line of big numbers. */
-function YouCard({ me, row, mine, players }: { me: Standing; row: ResultRow | undefined; mine: boolean; players: number }) {
+function YouCard({ me, row, players }: { me: Standing; row: ResultRow | undefined; players: number }) {
   const points = row?.points ?? 0;
-  const move = mine ? 0 : me.movement;
+  const move = me.movement;
   const lines = breakdownLines(row);
   return (
     <div className="you-card" data-testid="you-card">
@@ -133,8 +134,6 @@ function YouCard({ me, row, mine, players }: { me: Standing; row: ResultRow | un
               <>
                 −<Points value={-points} />
               </>
-            ) : mine ? (
-              'Yours'
             ) : (
               'No points'
             )}
@@ -222,9 +221,7 @@ function ResultRowLine({ view, standing, row, ownerID }: { view: RoomView; stand
       </span>
 
       <span className="result-pick">
-        {owner ? (
-          <span className="result-owner-tag">owner</span>
-        ) : row?.targetID ? (
+        {row?.targetID ? (
           <>
             <Avatar name={target?.nickname ?? '?'} colorIndex={targetIndex} size="xs" />
             <span className={row.correct ? 'good result-tick' : 'bad result-tick'} aria-label={row.correct ? 'Correct' : 'Incorrect'}>
@@ -237,18 +234,18 @@ function ResultRowLine({ view, standing, row, ownerID }: { view: RoomView; stand
       </span>
 
       <span className={`result-delta${points < 0 ? ' bad' : ' good'}`}>
-        {!owner && points > 0 ? (
+        {points > 0 ? (
           <>
             +<Points value={points} />
           </>
-        ) : !owner && points < 0 ? (
+        ) : points < 0 ? (
           <>
             −<Points value={-points} />
           </>
         ) : null}
       </span>
       <span className="result-total">{standing.score}</span>
-      <Movement movement={owner ? 0 : standing.movement} />
+      <Movement movement={standing.movement} />
     </li>
   );
 }

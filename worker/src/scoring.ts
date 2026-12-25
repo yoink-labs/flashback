@@ -4,8 +4,8 @@
 //   accuracy  500 points
 //   speed     up to 500 points: round(500 × remaining time ÷ round time)
 //   streak    100 points per previous consecutive correct guess, capped at 500
-// A wrong, late, or missing guess earns 0 and resets the streak. The owner of
-// the item sits the round out; their streak is unchanged.
+// A wrong, late, or missing guess earns 0 and resets the streak. Every guesser,
+// including the item's owner, is scored with equal weight.
 //
 // Ranking ties:
 //   round results: earlier guess first, then join order

@@ -21,7 +21,7 @@ The architecture, gameplay, auth model, media pipeline, and conventions are in [
 
 ### Scoring
 
-A correct guess earns **500** for accuracy, up to **500** for speed (`round(500 × time left ÷ round time)`), and **100 per previous consecutive correct guess** (capped at 500). Wrong, late, and missing guesses earn 0 and reset the streak. The owner guesses like everyone else so nobody can tell whose it is, but since they always know their own item, their guess is a decoy: it scores 0 and leaves their streak alone. Ties: rounds rank earlier guesses first; the podium ranks less total time on correct guesses first, then join order. The server computes scores (`worker/src/scoring.ts`); iOS mirrors the formula for hints (`Flashback/Core/Scoring.swift`), and both are tested against the same cases.
+A correct guess earns **500** for accuracy, up to **500** for speed (`round(500 × time left ÷ round time)`), and **100 per previous consecutive correct guess** (capped at 500). Wrong, late, and missing guesses earn 0 and reset the streak. Everyone guesses every round — including the item's owner — and is scored with equal weight so every player has the same opportunity to earn points regardless of how often their items are picked. Ties: rounds rank earlier guesses first; the podium ranks less total time on correct guesses first, then join order. The server computes scores (`worker/src/scoring.ts`); iOS mirrors the formula for hints (`Flashback/Core/Scoring.swift`), and both are tested against the same cases.
 
 ## How sign-in works
 

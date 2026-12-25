@@ -168,7 +168,7 @@ describe('the Even Split schedule', () => {
 });
 
 describe('streak effects at the reveal', () => {
-  it('decides private effects per guesser and never gives the owner one', () => {
+  it('decides private effects per guesser, including the owner', () => {
     const { game, ids } = gameWith();
     game.updateSettings(
       ids[0],
@@ -196,11 +196,11 @@ describe('streak effects at the reveal', () => {
     game.markReady(owner, slot.id, slot.requiredKind, T0);
     // The countdown already carries each viewer's own effect (MILESTONE5 §3).
     expect(game.view(others[1], T0).round).toMatchObject({ yourEffect: { kind: 'blur', strength: 'heavy', trigger: 'right', streak: 3 } });
-    expect(game.view(owner, T0).round).toMatchObject({ yourEffect: null });
+    expect(game.view(owner, T0).round).toMatchObject({ yourEffect: { kind: 'blur', strength: 'heavy', trigger: 'right', streak: 9 } });
     game.tick(game.state.phaseEndsAt!);
     expect(game.state.phase).toBe('reveal');
 
-    expect(game.view(owner, T0).round!.yourEffect).toBeNull();
+    expect(game.view(owner, T0).round!.yourEffect).toEqual({ kind: 'blur', strength: 'heavy', trigger: 'right', streak: 9 });
     expect(game.view(others[0], T0).round!.yourEffect).toEqual({ kind: 'greyscale', trigger: 'right', streak: 2 });
     expect(game.view(others[1], T0).round!.yourEffect).toEqual({ kind: 'blur', strength: 'heavy', trigger: 'right', streak: 3 });
     // The round effect is shared and off here.
@@ -210,7 +210,8 @@ describe('streak effects at the reveal', () => {
 
     guessAll(game);
     const rows = Object.fromEntries(game.state.lastResult!.rows.map((row) => [row.playerID, row]));
-    expect(rows[owner]).toMatchObject({ effect: null, points: 0 });
+    expect(rows[owner]).toMatchObject({ effect: 'blur', roundEffect: null });
+    expect(rows[owner].points).toBeGreaterThan(0);
     expect(rows[others[0]]).toMatchObject({ effect: 'greyscale', roundEffect: null });
     expect(rows[others[1]]).toMatchObject({ effect: 'blur' });
   });
@@ -261,7 +262,8 @@ describe('round effects and sharp eyes', () => {
     expect(rows[others[0]]).toMatchObject({ points: 1_025, bonus: 150, roundEffect: 'focus', correct: true });
     // 500 accuracy + 25 speed + 10 sharp eyes.
     expect(rows[others[1]]).toMatchObject({ points: 535, bonus: 10, roundEffect: 'focus' });
-    expect(rows[owner]).toMatchObject({ points: 0, bonus: 0, roundEffect: 'focus' });
+    // Owner at elapsedMs = 0: 500 accuracy + 500 speed + 200 sharp eyes.
+    expect(rows[owner]).toMatchObject({ points: 1_200, bonus: 200, roundEffect: 'focus', correct: true });
   });
 
   it('pays no sharp eyes once the effect has finished', () => {
@@ -320,14 +322,14 @@ describe('round effects and sharp eyes', () => {
 });
 
 describe('missStreak', () => {
-  it('counts wrong and missing guesses, resets on a correct one, and ignores own rounds', () => {
+  it('counts wrong and missing guesses and resets on a correct one, including for the owner', () => {
     const { game, ids } = gameWith();
     game.updateSettings(ids[0], { rounds: 3, timerSeconds: 10, mediaMode: 'photos' }, T0);
     for (const id of ids) game.setDeck(id, PHOTO_BUNCH, VIDEO_BUNCH, T0);
     for (const id of ids) game.setReady(id, true, T0);
     game.start(ids[0], T0);
 
-    // Round 1: one non-owner guesses wrong, the other misses the timer.
+    // Round 1: one non-owner guesses wrong, the other and owner miss the timer.
     let round = revealRound(game);
     const owner1 = round.ownerID;
     const [wrong, missing] = ids.filter((id) => id !== owner1);
@@ -335,26 +337,25 @@ describe('missStreak', () => {
     finishRound(game);
     expect(game.player(wrong)!.missStreak).toBe(1);
     expect(game.player(missing)!.missStreak).toBe(1);
-    expect(game.player(owner1)!.missStreak).toBe(0);
-    // The owner's decoy guess never touches their streaks.
+    expect(game.player(owner1)!.missStreak).toBe(1);
     expect(game.player(owner1)!.streak).toBe(0);
 
-    // Round 2: capture the owner's counters, then have a non-owner be correct.
+    // Round 2: owner guesses wrong; another player guesses right.
     leaveResults(game);
     round = revealRound(game);
     const owner2 = round.ownerID;
     const correct = ids.find((id) => id !== owner2)!;
     const other = ids.find((id) => id !== owner2 && id !== correct)!;
-    const ownerBefore = { streak: game.player(owner2)!.streak, miss: game.player(owner2)!.missStreak };
+    const ownerBefore = game.player(owner2)!.missStreak;
     const otherBefore = game.player(other)!.missStreak;
     game.guess(correct, owner2, round.revealAt! + 1_000);
-    game.guess(owner2, correct, round.revealAt! + 1_000); // owner's wrong decoy
+    game.guess(owner2, correct, round.revealAt! + 1_000); // owner guesses wrong
     finishRound(game);
     expect(game.player(correct)!.missStreak).toBe(0);
     expect(game.player(correct)!.streak).toBe(1);
     expect(game.player(other)!.missStreak).toBe(otherBefore + 1);
-    expect(game.player(owner2)!.streak).toBe(ownerBefore.streak);
-    expect(game.player(owner2)!.missStreak).toBe(ownerBefore.miss);
+    expect(game.player(owner2)!.streak).toBe(0);
+    expect(game.player(owner2)!.missStreak).toBe(ownerBefore + 1);
   });
 
   it('starts every player at zero and resets on Play Again', () => {
