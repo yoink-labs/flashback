@@ -564,7 +564,7 @@ export class Game {
     round.effect = roundEffectFor(s.settings.effects, s.settings.timerSeconds, this.random);
     round.streakEffects = {};
     for (const p of s.players) {
-      if (p.id === round.ownerID || !p.connected) continue;
+      if (!p.connected) continue;
       const effect = streakEffectFor(s.settings.effects, p.streak, p.missStreak);
       if (effect) round.streakEffects[p.id] = effect;
     }
@@ -655,33 +655,6 @@ export class Game {
       if (!p) continue;
       const g = round.guesses[guesserID];
       const usedFiftyFifty = round.fiftyFiftyUsed[guesserID] === true;
-      // The owner guesses too so nobody can tell whose item it is, but they
-      // always know their own: their guess is a decoy that scores nothing and
-      // leaves their streaks alone. A 50/50 spent on their own round comes back.
-      if (guesserID === round.ownerID) {
-        if (usedFiftyFifty) p.items.fiftyFifty = Math.min(MAX_FIFTY_FIFTY, p.items.fiftyFifty + 1);
-        rows.push({
-          playerID: p.id,
-          targetID: g?.targetID ?? null,
-          correct: g?.targetID === round.ownerID,
-          points: 0,
-          accuracy: 0,
-          speed: 0,
-          streakBonus: 0,
-          streak: p.streak,
-          elapsedMs: g?.elapsedMs ?? null,
-          total: p.score,
-          bonus: 0,
-          doubleDown: p.items.doubleDown > 0 ? 'refunded' : null,
-          shielded: false,
-          effect: null,
-          roundEffect,
-          fiftyFifty: usedFiftyFifty,
-          earnedFiftyFifty: false,
-          joinSeq: p.joinSeq,
-        });
-        continue;
-      }
       const correct = g?.targetID === round.ownerID;
       const base = scoreGuess({ correct, elapsedMs: g?.elapsedMs ?? null, timerMs, previousStreak: p.streak });
       const bonus = correct ? sharpEyesBonus(round.effect, g!.elapsedMs) : 0;

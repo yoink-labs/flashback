@@ -74,7 +74,7 @@ export function roomView(state: RoomState, viewerID: string, now: number, startB
               guesserCount: round.guessers.length,
               /** Shared by every viewer, decided when the reveal began. */
               effect: round.effect,
-              /** This viewer's streak effect, or null (the owner never gets one). */
+              /** This viewer's streak effect, or null. */
               yourEffect: round.streakEffects[viewerID] ?? null,
               /** Wrong choices this viewer's 50/50 greyed out; empty when unused. */
               eliminated: round.eliminated[viewerID] ?? [],

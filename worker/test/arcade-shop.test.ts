@@ -141,7 +141,7 @@ describe('using a 50/50', () => {
     }
   });
 
-  it('refunds a charge spent on the owner’s own round, capped at two', () => {
+  it('spends a charge on the owner’s own round and scores normally', () => {
     const { game, ids } = started(['Host', 'Bea', 'Cal'], { rounds: 1, mediaMode: 'photos' });
     const round = revealRound(game);
     const owner = round.ownerID;
@@ -150,8 +150,9 @@ describe('using a 50/50', () => {
     expect(game.player(owner)!.items.fiftyFifty).toBe(1);
     expect(game.state.round!.eliminated[owner] ?? []).not.toContain(owner);
     finishOthers(game, round);
-    expect(game.player(owner)!.items.fiftyFifty).toBe(2);
-    expect(rowFor(game, owner)).toMatchObject({ fiftyFifty: true, points: 0 });
+    expect(game.player(owner)!.items.fiftyFifty).toBe(1);
+    expect(rowFor(game, owner)).toMatchObject({ fiftyFifty: true, correct: true });
+    expect(rowFor(game, owner).points).toBeGreaterThan(0);
   });
 
   it('refuses use outside a reveal, while paused, and for a player who is not a guesser', () => {
@@ -320,29 +321,23 @@ describe('Double Down', () => {
     round = revealRound(game);
     owner = round.ownerID;
     guesser = ids.find((id) => id !== owner)!;
+    game.player(guesser)!.score = 0;
     game.player(guesser)!.items.doubleDown = 1;
     // No guess: the timer runs out.
     finishRound(game);
     expect(rowFor(game, guesser)).toMatchObject({ points: 0, total: 0, doubleDown: 'lost' });
   });
 
-  it('is refunded when the player turns out to be the owner, then used next round', () => {
+  it('applies on the owner’s own round with equal weight', () => {
     const { game, ids } = started(['Host', 'Bea'], { rounds: 2, mediaMode: 'photos' });
     const round = revealRound(game);
     const owner = round.ownerID;
     const guesser = ids.find((id) => id !== owner)!;
     game.player(owner)!.items.doubleDown = 1;
-    game.guess(guesser, owner, round.revealAt! + 100);
-    game.guess(owner, owner, round.revealAt! + 100);
-    expect(rowFor(game, owner)).toMatchObject({ doubleDown: 'refunded', points: 0 });
-    expect(game.player(owner)!.items.doubleDown).toBe(1);
-
-    leaveResults(game);
-    const next = revealRound(game);
-    expect(next.ownerID).not.toBe(owner);
-    game.guess(owner, next.ownerID, next.revealAt! + 5_000);
-    game.guess(next.ownerID, next.ownerID, next.revealAt! + 5_000);
-    expect(rowFor(game, owner)).toMatchObject({ doubleDown: 'won', points: 1_750 });
+    game.guess(guesser, owner, round.revealAt! + 5_000);
+    game.guess(owner, owner, round.revealAt! + 5_000);
+    // 500 accuracy + 375 speed, doubled.
+    expect(rowFor(game, owner)).toMatchObject({ doubleDown: 'won', points: 1_750, correct: true, total: 1_750 });
     expect(game.player(owner)!.items.doubleDown).toBe(0);
   });
 
@@ -388,19 +383,20 @@ describe('Shield', () => {
     expect(game.player(nextGuesser)!.missStreak).toBe(4);
   });
 
-  it('is kept by a correct guess and on the owner’s own round', () => {
+  it('is kept by a correct guess and spent on a miss, including on the owner’s own round', () => {
     const { game, ids } = started(['Host', 'Bea'], { rounds: 2, mediaMode: 'photos' });
     const round = revealRound(game);
     const owner = round.ownerID;
     const guesser = ids.find((id) => id !== owner)!;
+    game.player(owner)!.streak = 2;
     game.player(owner)!.items.shield = 1;
     game.player(guesser)!.items.shield = 1;
-    // The owner's decoy guess is a miss on their own round; the shield is untouched.
+    // Owner misses their own round: shield is spent to save their streak.
     game.guess(owner, guesser, round.revealAt! + 100);
     game.guess(guesser, owner, round.revealAt! + 100);
-    expect(rowFor(game, owner)).toMatchObject({ shielded: false, points: 0 });
-    expect(game.player(owner)!.items.shield).toBe(1);
-    // A correct guess does not spend it either.
+    expect(rowFor(game, owner)).toMatchObject({ shielded: true, points: 0, streak: 2 });
+    expect(game.player(owner)!.items.shield).toBe(0);
+    // A correct guess does not spend it.
     expect(rowFor(game, guesser)).toMatchObject({ shielded: false, correct: true });
     expect(game.player(guesser)!.items.shield).toBe(1);
   });
@@ -464,7 +460,7 @@ describe('result rows and public items', () => {
       points: 2_450,
     });
     expect(game.player(guesser)!.items).toMatchObject({ doubleDown: 0, shield: 1, fiftyFifty: 1 });
-    expect(rowFor(game, owner)).toMatchObject({ effect: null, roundEffect: 'focus', bonus: 0, fiftyFifty: false, doubleDown: null });
+    expect(rowFor(game, owner)).toMatchObject({ effect: null, roundEffect: 'focus', bonus: 200, points: 1_200, fiftyFifty: false, doubleDown: null });
 
     // Held items are public in every viewer's state.
     for (const id of ids) {
